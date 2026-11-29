@@ -16,7 +16,8 @@ thistle/
 │   ├── e2e.yml            ← e2e suite on every pull request
 │   ├── deploy.yml         ← on push to main: e2e gate, then build + publish to Pages
 │   └── release.yml        ← on a v* tag: build, zip, attach to a GitHub Release
-└── pwa/                   ← the app (Vite + React + Tailwind); see pwa/README.md
+├── pwa/                   ← the web app (Vite + React + Tailwind); see pwa/README.md
+└── android/               ← the native Android app (Kotlin + Compose), in progress; see android/README.md
 ```
 
 ## Local development

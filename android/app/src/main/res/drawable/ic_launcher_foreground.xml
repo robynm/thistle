@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Thistle mark scaled into the 66dp safe zone of a 108dp adaptive icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="2.5"
+        android:scaleY="2.5"
+        android:translateX="24"
+        android:translateY="24">
+        <path
+            android:pathData="M13.17,3.68A8.4,8.4 0,0 1,17.4 18.43M15.15,19.79A8.4,8.4 0,0 1,5.38 17.17M4.11,14.87A8.4,8.4 0,0 1,9.4 4.01"
+            android:strokeWidth="1.6"
+            android:strokeColor="#17160F"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M10.4,9.2v5.6L15,12Z"
+            android:fillColor="#17160F"
+            android:strokeWidth="1.6"
+            android:strokeColor="#17160F"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>
