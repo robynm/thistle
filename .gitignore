@@ -158,9 +158,6 @@ vite.config.ts.timestamp-*
 
 # Thistle
 *.local
-pwa/cypress/videos/
-pwa/cypress/screenshots/
-pwa/cypress/downloads/
 .DS_Store
 .idea/
 .vscode/

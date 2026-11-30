@@ -5,7 +5,7 @@ Thistle's own visual rules. `project-template/DESIGN.md` is the general starting
 ## Principles
 
 - **Clean and minimal.** White page, grey blocks, no borders on cards, no shadows except on floating menus and modals.
-- **One accent.** Sunflower yellow marks the main action on each screen and the active tab. Nothing else is yellow.
+- **One accent.** Forest green marks the main action on each screen and the active tab. Nothing else uses it.
 - **Color means step kind.** Work, Rest, Warm-up and Cool-down each have a color. It appears only where it tells you something: the bar on a timer card, the kind picker in the editor, and the run screen.
 - **Light by default**, with a dark theme (Dusk) in the ⋯ menu.
 
@@ -22,10 +22,11 @@ All colors are semantic CSS variables in `pwa/src/styles.css`, exposed as Tailwi
 | `muted` | `#6F6B62` | `#A09C92` | Secondary text, idle icons |
 | `faint` | `#A8A49B` | `#6B675F` | Placeholders |
 | `line` | `#ECEAE4` | `#2A2925` | Hairline dividers |
-| `brand` | `#FFC629` | same | Primary buttons, active tab |
-| `on-brand` | `#17160F` | same | Text and icons on any bright fill |
+| `brand` | `#2E7D4F` | same | Primary buttons, active tab, switches |
+| `on-brand` | `#FFFFFF` | same | Text and icons on `brand` |
+| `on-kind` | `#17160F` | same | Text and icons on a step color |
 
-**Text on yellow and on step colors is always dark** (`on-brand`), never white. This keeps the yellow bright and still passes WCAG AA.
+**Text on the green accent is white** (`on-brand`). **Text on step colors is always dark** (`on-kind`), never white, which keeps them bright and still passes WCAG AA.
 
 ### Step kinds
 
@@ -39,7 +40,7 @@ Each kind has three tokens: a fill, an `-ink` text color that's readable on `bg`
 | `cooldown` | `#45B3FF` sky | `#1A6FB0` | |
 | `ready` | `#FFC629` sunflower | `#8A6500` | get-ready countdown |
 
-Use a fill with `on-brand` text on top (the kind picker, the pause button), the fill alone for graphics (ring, card bar), and `-ink` for colored text on the page.
+Use a fill with `on-kind` text on top (the kind picker, the pause button), the fill alone for graphics (ring, card bar), and `-ink` for colored text on the page.
 
 ## Type
 
@@ -59,8 +60,8 @@ Use a fill with `on-brand` text on top (the kind picker, the pause button), the 
 ## Screens
 
 - **Header:** the view title and a short subtitle, the view's one action (Timers: **New**), and ⋯. No logo.
-- **Bottom nav:** icon plus label. The active tab gets a yellow pill behind its icon.
+- **Bottom nav:** icon plus label. The active tab gets a green pill behind its icon.
 - **Reordering:** anything that can be reordered has a ⠿ grip (`DragGrip`) at its left. Drag only from the grip, so taps and scrolling elsewhere behave normally. The item being dragged lifts with a shadow.
 - **Lists:** timers with no list come first, with no header. Each list is a section with a grip, a chevron, its name, a count and an edit button. Lists start collapsed.
-- **Run screen:** follows the theme (white in Thistle). Holding the background for 1 second exits without asking: a pale yellow pill at the top fills while you hold. A faint "Hold anywhere to exit" line under the controls explains it. The kind label, the countdown ring and the pause button take the current step's color. The ring empties as the step runs down. Overall progress is a thin bar above the controls.
+- **Run screen:** follows the theme (white in Thistle). Holding the background for 1 second exits without asking: a pale green pill at the top fills while you hold. A faint "Hold anywhere to exit" line under the controls explains it. The kind label, the countdown ring and the pause button take the current step's color. The ring empties as the step runs down. Overall progress is a thin bar above the controls.
 - **Modals:** a bottom sheet on phones, with the title and × at the top. Actions sit in a footer separated by a hairline.
