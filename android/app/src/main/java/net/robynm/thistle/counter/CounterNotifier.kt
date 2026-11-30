@@ -113,7 +113,8 @@ object CounterNotifier {
             .setContentText(c.detail)
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
             .setCustomContentView(views)
-            .setColor(color)
+            // Always the brand green; the counter's color is on the dot and the + button.
+            .setColor(context.getColor(R.color.brand))
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             // Not setSilent: Android files silent notifications in a minimized section on

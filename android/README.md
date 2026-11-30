@@ -65,7 +65,7 @@ app/src/main/java/net/robynm/thistle/
 │   └── Beeper.kt        ← generated beep tones
 └── ui/
     ├── MainActivity.kt  ← screen switching, backup import
-    ├── Theme.kt         ← Thistle and Dusk colors from DESIGN.md
+    ├── Theme.kt         ← Thistle and Dusk colors from DESIGN.md, except the accent: forest green #2E7D4F with white on it (the PWA is yellow)
     ├── TimersScreen.kt
     ├── HistoryScreen.kt
     ├── TimerEditor.kt

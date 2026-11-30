@@ -200,7 +200,9 @@ class RunService : Service() {
             .setContentText(text)
             .setSubText(st.timer.name.ifEmpty { "Thistle" })
             .setLargeIcon(art(seg.kind))
-            .setColor(kindFill(seg.kind))
+            // The small icon and accents are always the brand green; the player's
+            // background comes from the artwork, in the step's color.
+            .setColor(getColor(R.color.brand))
             .setColorized(true)
             .setCategory(Notification.CATEGORY_WORKOUT)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

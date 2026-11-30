@@ -133,7 +133,7 @@ private fun CounterCard(counter: Counter, pinned: Boolean, onStep: (Counter, Int
             Modifier.size(44.dp).clip(CircleShape).background(if (counter.done) c.bg else color).clickable(enabled = !counter.done) { onStep(counter, 1) },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Outlined.Add, contentDescription = "Count up $name", tint = if (counter.done) c.faint else c.onBrand)
+            Icon(Icons.Outlined.Add, contentDescription = "Count up $name", tint = if (counter.done) c.faint else c.onKind)
         }
     }
 }

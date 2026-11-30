@@ -165,7 +165,7 @@ fun CounterEditorSheet(
                             .clickable { draft = draft.copy(color = color.id) },
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (selected) Icon(Icons.Outlined.Check, contentDescription = color.label, tint = c.onBrand, modifier = Modifier.size(18.dp))
+                        if (selected) Icon(Icons.Outlined.Check, contentDescription = color.label, tint = c.onKind, modifier = Modifier.size(18.dp))
                     }
                 }
             }

@@ -164,7 +164,7 @@ private fun SwipeToDelete(onDelete: () -> Unit, content: @Composable () -> Unit)
                 Modifier.fillMaxSize().background(kindColor(Kind.WORK)).padding(horizontal = 20.dp),
                 contentAlignment = if (start) Alignment.CenterStart else Alignment.CenterEnd,
             ) {
-                Icon(Icons.Outlined.Delete, contentDescription = null, tint = c.onBrand)
+                Icon(Icons.Outlined.Delete, contentDescription = null, tint = c.onKind)
             }
         },
     ) {

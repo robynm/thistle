@@ -240,7 +240,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.Running(run: RunState
                 Icon(
                     if (run.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
                     contentDescription = if (run.paused) "Resume" else "Pause",
-                    tint = c.onBrand,
+                    tint = c.onKind,
                     modifier = Modifier.size(32.dp),
                 )
             }
@@ -264,7 +264,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.Done(run: RunState) {
         verticalArrangement = Arrangement.Center,
     ) {
         Box(Modifier.size(80.dp).clip(CircleShape).background(kindColor(Kind.REST)), contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.Check, contentDescription = null, tint = c.onBrand, modifier = Modifier.size(40.dp))
+            Icon(Icons.Outlined.Check, contentDescription = null, tint = c.onKind, modifier = Modifier.size(40.dp))
         }
         Text("Nice work!", color = c.ink, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 24.dp))
         Text(
@@ -318,7 +318,7 @@ private fun CircleButton(icon: ImageVector, label: String, sizeDp: Int, onClick:
     }
 }
 
-// A pale yellow pill that fills while the background is held.
+// A pale green pill that fills with a mid green while the background is held.
 @Composable
 private fun HoldPill(modifier: Modifier) {
     val c = Thistle.colors
@@ -326,8 +326,8 @@ private fun HoldPill(modifier: Modifier) {
     LaunchedEffect(Unit) { fill.animateTo(1f, tween(HOLD_TO_EXIT_MS.toInt(), easing = LinearEasing)) }
     Box(modifier.clip(CircleShape).background(c.brandSoft)) {
         Box(Modifier.matchParentSize()) {
-            Box(Modifier.fillMaxHeight().fillMaxWidth(fill.value).background(c.brand))
+            Box(Modifier.fillMaxHeight().fillMaxWidth(fill.value).background(c.brand.copy(alpha = 0.45f)))
         }
-        Text("Keep holding to exit", color = c.onBrand, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+        Text("Keep holding to exit", color = c.onKind, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
     }
 }

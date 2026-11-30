@@ -27,10 +27,13 @@ data class ThistleColors(
     val line: Color,
     val dark: Boolean,
 ) {
-    val brand = Color(0xFFFFC629)
-    // Text and icons on any bright fill (brand or a step color) are always this dark ink.
-    val onBrand = Color(0xFF17160F)
-    val brandSoft = Color(0xFFFFF1C2)
+    // Forest green, the one accent: primary buttons, the active tab, switches.
+    val brand = Color(0xFF2E7D4F)
+    // Text and icons on `brand`.
+    val onBrand = Color(0xFFFFFFFF)
+    val brandSoft = Color(0xFFD7EBDD)
+    // Text and icons on a step color (and counter colors), which are all bright.
+    val onKind = Color(0xFF17160F)
 
     // Colored text that reads on `bg`.
     fun kindInk(kind: Kind): Color = if (dark) {

@@ -298,7 +298,7 @@ private fun StepRow(step: Step, canRemove: Boolean, onChange: (Step) -> Unit, on
                 val active = step.kind == kind
                 Text(
                     kind.label,
-                    color = if (active) c.onBrand else c.muted,
+                    color = if (active) c.onKind else c.muted,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.clip(CircleShape).background(if (active) kindColor(kind) else c.bg)

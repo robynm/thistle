@@ -69,7 +69,7 @@ fun ScreenHeader(title: String, subtitle: String, menu: List<MenuItem>, action: 
     }
 }
 
-// The yellow button for a screen's main action.
+// The green button for a screen's main action.
 @Composable
 fun PrimaryButton(label: String, icon: ImageVector?, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val c = Thistle.colors
@@ -88,7 +88,7 @@ fun PrimaryButton(label: String, icon: ImageVector?, modifier: Modifier = Modifi
 
 enum class Tab(val label: String) { TIMERS("Timers"), COUNTERS("Counters"), HISTORY("History") }
 
-// Icon plus label; the active tab gets a yellow pill behind its icon.
+// Icon plus label; the active tab gets a green pill behind its icon.
 @Composable
 fun BottomNav(current: Tab, icons: Map<Tab, ImageVector>, onSelect: (Tab) -> Unit) {
     val c = Thistle.colors
