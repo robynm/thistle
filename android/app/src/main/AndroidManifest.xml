@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:name=".ThistleApp"
@@ -34,5 +35,20 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Interval workout timer: plays step cues and shows pause/skip controls while the screen is locked." />
         </service>
+
+        <!-- The − and + buttons on counter notifications. -->
+        <receiver
+            android:name=".counter.CounterReceiver"
+            android:exported="false" />
+
+        <!-- Puts counter notifications back after a reboot or an app update. -->
+        <receiver
+            android:name=".counter.RestoreReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

@@ -8,10 +8,12 @@ It is being built in stages. This stage has:
 - Quick start, with 5-second steps for work and rest
 - the run screen: ring, Back / Pause / Skip, hold to exit, the summary at the end
 - a lock-screen media player for the run, with Play/Pause and Skip icon buttons and the time left in the step as its title, colored by the step. It plays no audio, so music keeps playing, but a music app's player shares the same lock-screen area.
+- the Counters tab: − and + on each card, an editor (name, color, count, reset, list, delete), and counter lists you can add, rename and delete
+- "Show on lock screen" for one counter at a time (turning it on for another moves it): an ongoing notification with − and + buttons in its collapsed view, so they work without expanding it. Only one, because phones bundle an app's notifications once there are more than a couple, and bundled ones lose their buttons. Taps are saved even if the app isn't running, and the notifications come back after a reboot or an app update.
 - History saving (there is no History tab yet)
 - importing a backup file from the PWA (⋯ → Import backup…)
 
-Still to come: the timer editor, counters (with −/+ in a notification), the History tab, drag reordering, export, and a theme choice. The app follows the phone's dark mode for now.
+Still to come: the timer editor, the History tab, drag reordering, export, and a theme choice. The app follows the phone's dark mode for now.
 
 ## Building and installing
 
@@ -42,8 +44,12 @@ app/src/main/java/net/robynm/thistle/
 │   ├── Model.kt         ← data classes (same fields as the PWA), flatten, totals, list grouping
 │   ├── Backup.kt        ← reading/cleaning and writing the backup format, merge/replace
 │   └── Format.kt        ← duration formatting and parsing
+├── counter/
+│   ├── CounterNotifier.kt ← the lock-screen notification for pinned counters
+│   └── CounterReceiver.kt ← its − and + buttons; restoring after reboot/update
 ├── data/
 │   ├── Store.kt         ← app data in memory plus thistle.json on disk; per-device settings
+│   ├── Counters.kt      ← counter and counter-list changes, shared by the tab and the notification
 │   └── Log.kt           ← Logcat lines in the PWA's event style (tag "Thistle")
 ├── run/
 │   ├── RunEngine.kt     ← the countdown state machine (pure; unit tested)

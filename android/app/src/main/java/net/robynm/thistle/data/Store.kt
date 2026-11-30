@@ -29,6 +29,12 @@ class Store(context: Context) {
         writer.execute { write(text) }
     }
 
+    // Blocks until every write made so far is on disk. For broadcast receivers, whose
+    // process may be ended as soon as they return.
+    fun flush() {
+        writer.submit {}.get()
+    }
+
     // An unreadable file is moved aside rather than overwritten, so nothing is lost.
     private fun load(): AppData {
         if (!file.baseFile.exists()) return AppData()
@@ -68,5 +74,19 @@ class Settings(context: Context) {
     fun setSoundOn(on: Boolean) {
         _soundOn.value = on
         prefs.edit().putBoolean("soundOn", on).apply()
+    }
+
+    // Id of the counter shown in a lock-screen notification, as a set of at most one.
+    // (Earlier versions allowed several; CounterNotifier shows only the first.)
+    private val _lockCounters = MutableStateFlow(prefs.getStringSet("lockCounters", emptySet())!!.toSet())
+    val lockCounters: StateFlow<Set<String>> = _lockCounters.asStateFlow()
+
+    // Turning one counter on takes any other off the lock screen.
+    fun setLockCounter(id: String, on: Boolean) {
+        val next = if (on) setOf(id) else _lockCounters.value - id
+        if (next == _lockCounters.value) return
+        _lockCounters.value = next
+        // commit, not apply: this can run in a broadcast receiver whose process may end right after.
+        prefs.edit().putStringSet("lockCounters", next).commit()
     }
 }

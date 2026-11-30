@@ -10,7 +10,20 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Tag
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import net.robynm.thistle.data.Counters
+import net.robynm.thistle.model.Counter
+import net.robynm.thistle.model.NamedList
+import net.robynm.thistle.model.isoNow
+import net.robynm.thistle.model.uid
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,6 +70,13 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private data class CounterEdit(val counter: Counter, val isNew: Boolean)
+
+// list is null for a new list.
+private data class ListEdit(val list: NamedList?)
+
+private fun newCounter() = Counter(id = uid("c"))
+
 @Composable
 private fun AppRoot() {
     val context = LocalContext.current
@@ -64,7 +84,13 @@ private fun AppRoot() {
     val data by ThistleApp.store.data.collectAsStateWithLifecycle()
     val run by RunController.state.collectAsStateWithLifecycle()
     val soundOn by ThistleApp.settings.soundOn.collectAsStateWithLifecycle()
+    val lockCounters by ThistleApp.settings.lockCounters.collectAsStateWithLifecycle()
+    // The counter on the lock screen: the first pinned one, as CounterNotifier shows it.
+    val lockCounter = data.counters.firstOrNull { it.id in lockCounters }
     var pendingImport by remember { mutableStateOf<ParsedBackup?>(null) }
+    var tab by rememberSaveable { mutableStateOf(Tab.TIMERS) }
+    var counterEditor by remember { mutableStateOf<CounterEdit?>(null) }
+    var listEditor by remember { mutableStateOf<ListEdit?>(null) }
 
     // Android 13+ hides the run notification without this permission. The run starts
     // either way; the answer only decides whether the lock-screen controls appear.
@@ -99,6 +125,11 @@ private fun AppRoot() {
         }
     }
 
+    val baseMenu = listOf(
+        MenuItem(if (soundOn) "Turn sound off" else "Turn sound on") { ThistleApp.settings.setSoundOn(!soundOn) },
+        MenuItem("Import backup…") { pickBackup.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+    )
+
     val current = run
     if (current != null) {
         RunScreen(
@@ -107,14 +138,64 @@ private fun AppRoot() {
             onToggleSound = { ThistleApp.settings.setSoundOn(!soundOn) },
         )
     } else {
-        TimersScreen(
-            data = data,
-            soundOn = soundOn,
-            onToggleSound = { ThistleApp.settings.setSoundOn(!soundOn) },
-            onImport = { pickBackup.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
-            onRun = { startRun(it, "timer") },
-            onQuickChange = { q -> ThistleApp.store.update { it.copy(quick = q) } },
-            onQuickStart = { startRun(quickTimer(data.quick), "quick") },
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f)) {
+                when (tab) {
+                    Tab.TIMERS -> TimersScreen(
+                        data = data,
+                        menu = baseMenu,
+                        onRun = { startRun(it, "timer") },
+                        onQuickChange = { q -> ThistleApp.store.update { it.copy(quick = q) } },
+                        onQuickStart = { startRun(quickTimer(data.quick), "quick") },
+                    )
+                    Tab.COUNTERS -> CountersScreen(
+                        data = data,
+                        pinned = setOfNotNull(lockCounter?.id),
+                        menu = listOf(MenuItem("New list") { listEditor = ListEdit(null) }) + baseMenu,
+                        onNew = { counterEditor = CounterEdit(newCounter(), isNew = true) },
+                        onStep = { counter, delta -> Counters.step(counter.id, delta) },
+                        onEdit = { counterEditor = CounterEdit(it, isNew = false) },
+                        onEditList = { listEditor = ListEdit(it) },
+                    )
+                }
+            }
+            BottomNav(tab, mapOf(Tab.TIMERS to Icons.Outlined.Timer, Tab.COUNTERS to Icons.Outlined.Tag)) { tab = it }
+        }
+    }
+
+    counterEditor?.let { edit ->
+        CounterEditorSheet(
+            counter = edit.counter,
+            lists = data.counterLists,
+            isNew = edit.isNew,
+            pinned = edit.counter.id == lockCounter?.id,
+            otherPinned = lockCounter?.takeIf { it.id != edit.counter.id }?.let { it.name.ifEmpty { "Untitled counter" } },
+            onSave = { counter, pin ->
+                Counters.save(counter, pin)
+                counterEditor = null
+            },
+            onDelete = {
+                Counters.delete(edit.counter)
+                counterEditor = null
+            },
+            onClose = { counterEditor = null },
+        )
+    }
+
+    listEditor?.let { edit ->
+        val list = edit.list
+        CounterListDialog(
+            list = list,
+            counterCount = if (list == null) 0 else data.counters.count { it.listId == list.id },
+            onSave = { name ->
+                Counters.saveList(list?.copy(name = name) ?: NamedList(uid("l"), name, isoNow()))
+                listEditor = null
+            },
+            onDelete = {
+                if (list != null) Counters.deleteList(list)
+                listEditor = null
+            },
+            onClose = { listEditor = null },
         )
     }
 

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -28,11 +27,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -60,9 +55,7 @@ import net.robynm.thistle.model.totalSeconds
 @Composable
 fun TimersScreen(
     data: AppData,
-    soundOn: Boolean,
-    onToggleSound: () -> Unit,
-    onImport: () -> Unit,
+    menu: List<MenuItem>,
     onRun: (Timer) -> Unit,
     onQuickChange: (Quick) -> Unit,
     onQuickStart: () -> Unit,
@@ -72,14 +65,8 @@ fun TimersScreen(
     val open = remember { mutableStateMapOf<String, Boolean>() }
     var quickOpen by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize().background(c.bg).statusBarsPadding().navigationBarsPadding()) {
-        Header(
-            title = "Timers",
-            subtitle = plural(data.timers.size, "timer"),
-            soundOn = soundOn,
-            onToggleSound = onToggleSound,
-            onImport = onImport,
-        )
+    Column(Modifier.fillMaxSize().background(c.bg).statusBarsPadding()) {
+        ScreenHeader(title = "Timers", subtitle = plural(data.timers.size, "timer"), menu = menu)
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
@@ -119,39 +106,6 @@ fun TimersScreen(
             },
             onClose = { quickOpen = false },
         )
-    }
-}
-
-@Composable
-private fun Header(title: String, subtitle: String, soundOn: Boolean, onToggleSound: () -> Unit, onImport: () -> Unit) {
-    val c = Thistle.colors
-    var menu by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(title, color = c.ink, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-            Text(subtitle, color = c.muted, fontSize = 12.sp)
-        }
-        Box {
-            IconButton(onClick = { menu = true }) {
-                Icon(Icons.Outlined.MoreHoriz, contentDescription = "Menu", tint = c.ink)
-            }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(
-                    text = { Text(if (soundOn) "Turn sound off" else "Turn sound on") },
-                    onClick = {
-                        menu = false
-                        onToggleSound()
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text("Import backup…") },
-                    onClick = {
-                        menu = false
-                        onImport()
-                    },
-                )
-            }
-        }
     }
 }
 
