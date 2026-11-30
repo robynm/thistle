@@ -1,5 +1,5 @@
-// The data model, kept field-for-field compatible with the PWA's backup file so the
-// same JSON moves between the two apps.
+// The data model. Its JSON is the backup format, which the old Thistle web app also
+// wrote, so that app's backups still import.
 //
 // A timer is a list of blocks; each block is a list of steps repeated `reps` times.
 // Lists are folders: a timer or counter has a `listId`, or null for the top level.
@@ -22,7 +22,7 @@ const val MAX_STEP_SECONDS = 99 * 60 + 59
 const val MAX_REPS = 99
 const val MAX_COUNT = 999_999
 
-// The serial name is the id the PWA stores. READY is added by flatten() and can't be
+// The serial name is the id stored in the JSON. READY is added by flatten() and can't be
 // chosen in the editor.
 @Serializable
 enum class Kind(val label: String) {
@@ -96,8 +96,8 @@ enum class CounterColor(val id: String, val label: String, val kind: Kind) {
 
 // A counter can have two levels: with `resetAt` set, `count` is the reps in the current
 // set, and reaching `resetAt` starts it over at 0 and adds one to `sets`. With
-// `setLimit` set, the counter is done once `sets` reaches it, and + stops. The PWA
-// doesn't know these fields; a backup that passes through it keeps only `count`.
+// `setLimit` set, the counter is done once `sets` reaches it, and + stops. Backups
+// from the old web app don't have these fields and import as plain counters.
 @Serializable
 data class Counter(
     val id: String,
@@ -176,7 +176,7 @@ fun uid(prefix: String): String {
     return "${prefix}_${System.currentTimeMillis().toString(36)}$rand"
 }
 
-// Defaults for the timer editor, matching the PWA's.
+// Defaults for the timer editor.
 fun newStep(kind: Kind = Kind.WORK) = Step(uid("s"), kind, "", if (kind == Kind.REST) 20 else 40)
 
 fun newBlock(reps: Int = 1) = Block(uid("b"), "", reps, listOf(newStep(Kind.WORK), newStep(Kind.REST)))

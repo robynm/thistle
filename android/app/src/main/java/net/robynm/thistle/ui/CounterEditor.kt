@@ -150,7 +150,7 @@ fun CounterEditorSheet(
             OutlinedTextField(
                 value = draft.name,
                 onValueChange = { draft = draft.copy(name = it) },
-                placeholder = { Text("Name, e.g. Push-ups") },
+                placeholder = { Text("Name") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
             )

@@ -1,4 +1,4 @@
-// Logcat logging in the same event-name style as the PWA's log ("run.finished",
+// Logcat logging with dotted event names ("run.finished",
 // "backup.imported"), with the details as key=value pairs.
 package net.robynm.thistle.data
 

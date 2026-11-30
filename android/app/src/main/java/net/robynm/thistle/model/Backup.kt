@@ -1,10 +1,10 @@
-// Reading and writing the backup file, which is the same format the PWA uses:
+// Reading and writing the backup file (the old web app used the same format):
 //   { format: "thistle-backup-v1", exportedAt, counts,
 //     data: { timers, lists, history, quick, counters, counterLists } }
 //
 // Reading is forgiving: each record is coerced into a valid one or dropped and counted
-// in `skipped`, the same way the PWA's clean* functions do. The app's own data file
-// is read with the same code, so a hand-edited or older file still loads.
+// in `skipped`. The app's own data file is read with the same code, so a hand-edited
+// or older file still loads.
 package net.robynm.thistle.model
 
 import kotlinx.serialization.json.Json

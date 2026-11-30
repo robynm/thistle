@@ -123,7 +123,7 @@ fun TimerEditorSheet(
                 PlainField(
                     value = draft.name,
                     onChange = { draft = draft.copy(name = it.take(60)) },
-                    placeholder = "Name, e.g. Morning HIIT",
+                    placeholder = "Name",
                     fontSize = 17.sp,
                     bold = true,
                     modifier = Modifier.padding(top = 16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.surface)
@@ -310,7 +310,7 @@ private fun StepRow(step: Step, canRemove: Boolean, onChange: (Step) -> Unit, on
             PlainField(
                 value = step.name,
                 onChange = { onChange(step.copy(name = it.take(40))) },
-                placeholder = if (step.kind == Kind.WORK) "Name, e.g. Burpees" else "Name (optional)",
+                placeholder = "Name",
                 fontSize = 14.sp,
                 modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(c.surface).padding(horizontal = 12.dp, vertical = 10.dp),
             )

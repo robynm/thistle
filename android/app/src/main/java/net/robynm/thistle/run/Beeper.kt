@@ -1,4 +1,4 @@
-// The run's beeps, generated as sine tones (the same pitches as the PWA), so there are
+// The run's beeps, generated as sine tones, so there are
 // no sound files. They play on the alarm stream, so their loudness follows the phone's
 // alarm volume rather than the music volume, scaled by the app's beep volume setting.
 // They take no audio focus, so they mix over music instead of pausing or ducking it.

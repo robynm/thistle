@@ -1,5 +1,7 @@
 name: deploy
 
+# Publishes the splash page in pwa/site/ to GitHub Pages. It's static, so there's
+# nothing to build or test.
 on:
   push:
     branches: [main]
@@ -15,47 +17,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: pwa/package-lock.json
-      - run: npm ci
-        working-directory: pwa
-      - run: npm run test:e2e
-        working-directory: pwa
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: cypress-screenshots
-          path: pwa/cypress/screenshots
-
   deploy:
-    needs: test
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: pwa/package-lock.json
-      - run: npm ci
-        working-directory: pwa
-        env:
-          CYPRESS_INSTALL_BINARY: 0
-      - run: npm run build
-        working-directory: pwa
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: ./pwa/dist
+          path: ./pwa/site
       - id: deployment
         uses: actions/deploy-pages@v4

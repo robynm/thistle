@@ -57,7 +57,7 @@ fun weekLabel(start: LocalDate, thisWeek: LocalDate, locale: Locale = Locale.get
 }
 
 // "Today, 7:30 AM", "Yesterday, 6:05 PM", "Mon, Nov 17, 7:30 AM", with the year when it
-// isn't this year's. Like the PWA's fmtWhen.
+// isn't this year's.
 fun fmtWhen(iso: String, today: LocalDate, zone: ZoneId, locale: Locale = Locale.getDefault()): String {
     val at = runCatching { Instant.parse(iso).atZone(zone) }.getOrNull() ?: return ""
     val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(at)
