@@ -7,6 +7,7 @@ package net.robynm.thistle.data
 
 import net.robynm.thistle.ThistleApp
 import net.robynm.thistle.model.Counter
+import net.robynm.thistle.model.DragRow
 import net.robynm.thistle.model.MAX_COUNT
 import net.robynm.thistle.model.NamedList
 import net.robynm.thistle.model.groupCounters
@@ -23,7 +24,7 @@ object Counters {
         var result: Int? = null
         store.update { d ->
             d.copy(counters = d.counters.map { c ->
-                if (c.id == id) c.copy(count = clampCount(c.count + delta)).also { result = it.count } else c
+                if (c.id == id) c.stepped(delta).also { result = it.count } else c
             })
         }
         return result
@@ -31,7 +32,7 @@ object Counters {
 
     fun save(draft: Counter, pinned: Boolean) {
         val now = isoNow()
-        val saved = draft.copy(createdAt = draft.createdAt ?: now, updatedAt = now)
+        val saved = draft.normalized().copy(createdAt = draft.createdAt ?: now, updatedAt = now)
         var before: Counter? = null
         store.update { d ->
             before = d.counters.firstOrNull { it.id == saved.id }
@@ -45,7 +46,9 @@ object Counters {
         val b = before
         Log.info("counter.saved", "id" to saved.id, "created" to (b == null))
         if (b != null && b.listId != saved.listId) Log.info("counter.moved", "id" to saved.id, "from" to b.listId, "to" to saved.listId)
-        if (b != null && b.count > 0 && saved.count == 0) Log.info("counter.reset", "id" to saved.id, "from" to b.count)
+        if (b != null && (b.count > 0 || b.sets > 0) && saved.count == 0 && saved.sets == 0) {
+            Log.info("counter.reset", "id" to saved.id, "from" to b.count, "sets" to b.sets)
+        }
     }
 
     fun delete(counter: Counter) {
@@ -63,6 +66,21 @@ object Counters {
         Log.info("counterList.saved", "id" to list.id, "created" to !exists)
     }
 
+    // Applies a drag on the Counters tab (see arrange).
+    fun arrange(rows: List<DragRow>) {
+        var moves = emptyList<Triple<String, String?, String?>>()
+        store.update { d ->
+            val r = net.robynm.thistle.model.arrange(rows, d.counters.map { it.id to it.listId }, d.counterLists.map { it.id })
+            val byId = d.counters.associateBy { it.id }
+            val listById = d.counterLists.associateBy { it.id }
+            val lists = r.listOrder.mapNotNull { listById[it] }
+            moves = r.items.mapNotNull { (id, l) -> byId[id]?.takeIf { it.listId != l }?.let { Triple(id, it.listId, l) } }
+            val counters = r.items.mapNotNull { (id, l) -> byId[id]?.copy(listId = l) }
+            d.copy(counterLists = lists, counters = groupCounters(counters, lists))
+        }
+        for ((id, from, to) in moves) Log.info("counter.moved", "id" to id, "from" to from, "to" to to)
+    }
+
     // The list's counters move to the top level rather than being deleted.
     fun deleteList(list: NamedList) {
         var moved = 0
@@ -74,6 +92,7 @@ object Counters {
                 counters = groupCounters(d.counters.map { if (it.listId == list.id) it.copy(listId = null) else it }, rest),
             )
         }
+        settings.setCounterListOpen(list.id, false)
         Log.info("counterList.deleted", "id" to list.id, "countersMoved" to moved)
     }
 }

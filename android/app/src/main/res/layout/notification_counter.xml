@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A counter in its lock-screen notification: dot, name, − count +. The buttons sit in
+<!-- A counter in its lock-screen notification: dot, name (with its sets under it), − count +. The buttons sit in
      the collapsed view so they work without expanding the notification. Colors that
      depend on the counter are set from CounterNotifier; the rest follow the system theme. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -15,15 +15,31 @@
         android:src="@drawable/circle"
         android:importantForAccessibility="no" />
 
-    <TextView
-        android:id="@+id/name"
-        style="@style/TextAppearance.Compat.Notification.Title"
+    <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="10dp"
         android:layout_weight="1"
-        android:ellipsize="end"
-        android:singleLine="true" />
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/name"
+            style="@style/TextAppearance.Compat.Notification.Title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:singleLine="true" />
+
+        <!-- Sets, for a counter that counts in sets; hidden otherwise. -->
+        <TextView
+            android:id="@+id/detail"
+            style="@style/TextAppearance.Compat.Notification"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:visibility="gone" />
+    </LinearLayout>
 
     <FrameLayout
         android:id="@+id/minus"

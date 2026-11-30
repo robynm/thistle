@@ -94,6 +94,10 @@ enum class CounterColor(val id: String, val label: String, val kind: Kind) {
     }
 }
 
+// A counter can have two levels: with `resetAt` set, `count` is the reps in the current
+// set, and reaching `resetAt` starts it over at 0 and adds one to `sets`. With
+// `setLimit` set, the counter is done once `sets` reaches it, and + stops. The PWA
+// doesn't know these fields; a backup that passes through it keeps only `count`.
 @Serializable
 data class Counter(
     val id: String,
@@ -103,7 +107,48 @@ data class Counter(
     val listId: String? = null,
     val createdAt: String? = null,
     val updatedAt: String? = null,
-)
+    val resetAt: Int? = null,
+    val sets: Int = 0,
+    val setLimit: Int? = null,
+) {
+    val done get() = resetAt != null && setLimit != null && sets >= setLimit
+    val canStepDown get() = count > 0 || (resetAt != null && sets > 0)
+
+    // + and −. Reaching resetAt rolls over at once, so the count shown is never resetAt.
+    // − at 0 reps goes back into the previous set.
+    fun stepped(delta: Int): Counter {
+        val per = resetAt ?: return copy(count = (count + delta).coerceIn(0, MAX_COUNT))
+        return when {
+            delta > 0 && done -> this
+            delta > 0 -> if (count + 1 >= per) copy(count = 0, sets = (sets + 1).coerceAtMost(MAX_COUNT)) else copy(count = count + 1)
+            delta < 0 && count > 0 -> copy(count = count - 1)
+            delta < 0 && sets > 0 -> copy(count = per - 1, sets = sets - 1)
+            else -> this
+        }
+    }
+
+    // Folds reps past resetAt into sets and stops at the limit. Used after editing, where
+    // any of the numbers may have changed. Without resetAt, sets and the limit are cleared.
+    fun normalized(): Counter {
+        val per = resetAt ?: return copy(sets = 0, setLimit = null)
+        var s = sets + count / per
+        var n = count % per
+        if (setLimit != null && s >= setLimit) {
+            s = setLimit
+            n = 0
+        }
+        return copy(count = n, sets = s.coerceAtMost(MAX_COUNT))
+    }
+
+    // The second line under the name, or null for a one-level counter:
+    // "2 of 5 sets · resets at 10", "2 sets · resets at 10".
+    val detail: String?
+        get() {
+            val per = resetAt ?: return null
+            val setsText = if (setLimit != null) "$sets of $setLimit sets" else plural(sets, "set")
+            return if (done) setsText else "$setsText · resets at $per"
+        }
+}
 
 @Serializable
 data class Quick(val work: Int = 40, val rest: Int = 20, val rounds: Int = 8)
@@ -130,6 +175,20 @@ fun uid(prefix: String): String {
     val rand = (1..5).map { chars[Random.nextInt(chars.length)] }.joinToString("")
     return "${prefix}_${System.currentTimeMillis().toString(36)}$rand"
 }
+
+// Defaults for the timer editor, matching the PWA's.
+fun newStep(kind: Kind = Kind.WORK) = Step(uid("s"), kind, "", if (kind == Kind.REST) 20 else 40)
+
+fun newBlock(reps: Int = 1) = Block(uid("b"), "", reps, listOf(newStep(Kind.WORK), newStep(Kind.REST)))
+
+fun newTimer() = Timer(id = uid("t"), blocks = listOf(newBlock(reps = 8)))
+
+// New ids throughout, so the copy and the original never share a block or step id.
+fun copyTimer(t: Timer) = t.copy(
+    id = uid("t"),
+    name = "${t.name.ifEmpty { "Untitled timer" }} (copy)",
+    blocks = t.blocks.map { b -> b.copy(id = uid("b"), steps = b.steps.map { it.copy(id = uid("s")) }) },
+)
 
 // A one-block timer built from the Quick start fields. Not saved to the timers list.
 fun quickTimer(q: Quick): Timer {

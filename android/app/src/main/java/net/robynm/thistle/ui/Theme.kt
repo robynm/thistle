@@ -94,8 +94,8 @@ object Thistle {
 }
 
 @Composable
-fun ThistleTheme(content: @Composable () -> Unit) {
-    val c = if (isSystemInDarkTheme()) Dusk else Light
+fun ThistleTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    val c = if (dark) Dusk else Light
     val base = if (c.dark) darkColorScheme() else lightColorScheme()
     val scheme = base.copy(
         primary = c.brand,

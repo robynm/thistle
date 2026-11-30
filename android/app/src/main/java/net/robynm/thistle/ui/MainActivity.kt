@@ -8,21 +8,35 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import android.graphics.Color
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.RadioButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import net.robynm.thistle.data.ThemeChoice
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Tag
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import net.robynm.thistle.data.Counters
+import net.robynm.thistle.data.Timers
 import net.robynm.thistle.model.Counter
 import net.robynm.thistle.model.NamedList
 import net.robynm.thistle.model.isoNow
+import net.robynm.thistle.model.newTimer
 import net.robynm.thistle.model.uid
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -47,6 +61,9 @@ import net.robynm.thistle.model.ImportMode
 import net.robynm.thistle.model.ParsedBackup
 import net.robynm.thistle.model.Timer
 import net.robynm.thistle.model.applyImport
+import net.robynm.thistle.model.backupFileName
+import net.robynm.thistle.model.buildBackup
+import net.robynm.thistle.model.completedCounts
 import net.robynm.thistle.model.parseBackup
 import net.robynm.thistle.model.plural
 import net.robynm.thistle.model.quickTimer
@@ -56,7 +73,20 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { ThistleTheme { AppRoot() } }
+        setContent {
+            val choice by ThistleApp.settings.theme.collectAsStateWithLifecycle()
+            val dark = when (choice) {
+                ThemeChoice.SYSTEM -> isSystemInDarkTheme()
+                ThemeChoice.LIGHT -> false
+                ThemeChoice.DARK -> true
+            }
+            // Status and navigation bar icons follow the app's theme, not the phone's.
+            LaunchedEffect(dark) {
+                val bars = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+            }
+            ThistleTheme(dark) { AppRoot() }
+        }
     }
 
     override fun onStart() {
@@ -70,10 +100,12 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private data class TimerEdit(val timer: Timer, val isNew: Boolean)
+
 private data class CounterEdit(val counter: Counter, val isNew: Boolean)
 
 // list is null for a new list.
-private data class ListEdit(val list: NamedList?)
+private data class ListEdit(val list: NamedList?, val forTimers: Boolean)
 
 private fun newCounter() = Counter(id = uid("c"))
 
@@ -87,8 +119,11 @@ private fun AppRoot() {
     val lockCounters by ThistleApp.settings.lockCounters.collectAsStateWithLifecycle()
     // The counter on the lock screen: the first pinned one, as CounterNotifier shows it.
     val lockCounter = data.counters.firstOrNull { it.id in lockCounters }
+    var themeOpen by remember { mutableStateOf(false) }
+    var soundOpen by remember { mutableStateOf(false) }
     var pendingImport by remember { mutableStateOf<ParsedBackup?>(null) }
     var tab by rememberSaveable { mutableStateOf(Tab.TIMERS) }
+    var timerEditor by remember { mutableStateOf<TimerEdit?>(null) }
     var counterEditor by remember { mutableStateOf<CounterEdit?>(null) }
     var listEditor by remember { mutableStateOf<ListEdit?>(null) }
 
@@ -125,8 +160,31 @@ private fun AppRoot() {
         }
     }
 
+    val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val snapshot = ThistleApp.store.data.value
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(buildBackup(snapshot).toByteArray(Charsets.UTF_8)) }
+                        ?: throw java.io.IOException("no output stream")
+                }
+                Log.info(
+                    "backup.exported", "timers" to snapshot.timers.size, "lists" to snapshot.lists.size,
+                    "history" to snapshot.history.size, "counters" to snapshot.counters.size,
+                )
+                Toast.makeText(context, "Backup saved.", Toast.LENGTH_SHORT).show()
+            } catch (e: Exception) {
+                Log.error("backup.export.failed", "error" to e.toString())
+                Toast.makeText(context, "The backup couldn't be saved.", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
     val baseMenu = listOf(
-        MenuItem(if (soundOn) "Turn sound off" else "Turn sound on") { ThistleApp.settings.setSoundOn(!soundOn) },
+        MenuItem("Sound…") { soundOpen = true },
+        MenuItem("Theme…") { themeOpen = true },
+        MenuItem("Export backup…") { saveBackup.launch(backupFileName()) },
         MenuItem("Import backup…") { pickBackup.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
     )
 
@@ -144,23 +202,54 @@ private fun AppRoot() {
                     Tab.TIMERS -> TimersScreen(
                         data = data,
                         menu = baseMenu,
+                        completed = completedCounts(data.history),
                         onRun = { startRun(it, "timer") },
+                        onNew = { timerEditor = TimerEdit(newTimer(), isNew = true) },
+                        onEdit = { timerEditor = TimerEdit(it, isNew = false) },
+                        onNewList = { listEditor = ListEdit(null, forTimers = true) },
+                        onEditList = { listEditor = ListEdit(it, forTimers = true) },
                         onQuickChange = { q -> ThistleApp.store.update { it.copy(quick = q) } },
                         onQuickStart = { startRun(quickTimer(data.quick), "quick") },
                     )
                     Tab.COUNTERS -> CountersScreen(
                         data = data,
                         pinned = setOfNotNull(lockCounter?.id),
-                        menu = listOf(MenuItem("New list") { listEditor = ListEdit(null) }) + baseMenu,
+                        menu = baseMenu,
                         onNew = { counterEditor = CounterEdit(newCounter(), isNew = true) },
                         onStep = { counter, delta -> Counters.step(counter.id, delta) },
                         onEdit = { counterEditor = CounterEdit(it, isNew = false) },
-                        onEditList = { listEditor = ListEdit(it) },
+                        onNewList = { listEditor = ListEdit(null, forTimers = false) },
+                        onEditList = { listEditor = ListEdit(it, forTimers = false) },
                     )
+                    Tab.HISTORY -> HistoryScreen(data.history, baseMenu)
                 }
             }
-            BottomNav(tab, mapOf(Tab.TIMERS to Icons.Outlined.Timer, Tab.COUNTERS to Icons.Outlined.Tag)) { tab = it }
+            BottomNav(
+                tab,
+                mapOf(Tab.TIMERS to Icons.Outlined.Timer, Tab.COUNTERS to Icons.Outlined.Tag, Tab.HISTORY to Icons.Outlined.History),
+            ) { tab = it }
         }
+    }
+
+    timerEditor?.let { edit ->
+        TimerEditorSheet(
+            timer = edit.timer,
+            lists = data.lists,
+            isNew = edit.isNew,
+            onSave = {
+                Timers.save(it)
+                timerEditor = null
+            },
+            onDelete = {
+                Timers.delete(edit.timer)
+                timerEditor = null
+            },
+            onDuplicate = {
+                Timers.duplicate(it)
+                timerEditor = null
+            },
+            onClose = { timerEditor = null },
+        )
     }
 
     counterEditor?.let { edit ->
@@ -184,18 +273,54 @@ private fun AppRoot() {
 
     listEditor?.let { edit ->
         val list = edit.list
-        CounterListDialog(
+        val forTimers = edit.forTimers
+        ListDialog(
             list = list,
-            counterCount = if (list == null) 0 else data.counters.count { it.listId == list.id },
+            noun = if (forTimers) "timer" else "counter",
+            itemCount = when {
+                list == null -> 0
+                forTimers -> data.timers.count { it.listId == list.id }
+                else -> data.counters.count { it.listId == list.id }
+            },
             onSave = { name ->
-                Counters.saveList(list?.copy(name = name) ?: NamedList(uid("l"), name, isoNow()))
+                val saved = list?.copy(name = name) ?: NamedList(uid("l"), name, isoNow())
+                if (forTimers) Timers.saveList(saved) else Counters.saveList(saved)
                 listEditor = null
             },
             onDelete = {
-                if (list != null) Counters.deleteList(list)
+                if (list != null) {
+                    if (forTimers) Timers.deleteList(list) else Counters.deleteList(list)
+                }
                 listEditor = null
             },
             onClose = { listEditor = null },
+        )
+    }
+
+    if (soundOpen) SoundDialog(onClose = { soundOpen = false })
+
+    if (themeOpen) {
+        val theme by ThistleApp.settings.theme.collectAsStateWithLifecycle()
+        AlertDialog(
+            onDismissRequest = { themeOpen = false },
+            title = { Text("Theme") },
+            text = {
+                Column {
+                    for (choice in ThemeChoice.entries) {
+                        Row(
+                            Modifier.fillMaxWidth().clickable {
+                                ThistleApp.settings.setTheme(choice)
+                                themeOpen = false
+                            },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = theme == choice, onClick = null)
+                            Text(choice.label, modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 12.dp))
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { themeOpen = false }) { Text("Close") } },
         )
     }
 

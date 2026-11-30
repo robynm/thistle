@@ -9,6 +9,24 @@ class ModelTest {
     private fun timer(vararg steps: Pair<Kind, Int>, reps: Int = 1) =
         Timer("t", "T", null, listOf(Block("b", "", reps, steps.mapIndexed { i, (k, s) -> Step("s$i", k, "", s) })))
 
+    private fun allIds(t: Timer) = listOf(t.id) + t.blocks.map { it.id } + t.blocks.flatMap { b -> b.steps.map { it.id } }
+
+    @Test
+    fun copyTimerGivesNewIdsThroughout() {
+        val original = timer(Kind.WORK to 40, Kind.REST to 20)
+        val copy = copyTimer(original)
+        assertEquals("T (copy)", copy.name)
+        assertEquals(totalSeconds(original), totalSeconds(copy))
+        assertEquals(emptySet<String>(), allIds(copy).toSet() intersect allIds(original).toSet())
+    }
+
+    @Test
+    fun newTimerIsEightRoundsOfWorkAndRest() {
+        val t = newTimer()
+        assertEquals(8, t.blocks.single().reps)
+        assertEquals(listOf(Kind.WORK to 40, Kind.REST to 20), t.blocks.single().steps.map { it.kind to it.seconds })
+    }
+
     @Test
     fun flattenAddsGetReadyAndDropsTrailingRestAndZeroSteps() {
         val segs = flatten(timer(Kind.WORK to 40, Kind.WARMUP to 0, Kind.REST to 20, reps = 3))

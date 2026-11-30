@@ -112,11 +112,14 @@ object RunController {
         _state.value = null
     }
 
+    // For the volume setting, so you can hear a level before a run.
+    fun testBeep(volume: Float) = beeper.play(Cue.GO, volume)
+
     private fun act(change: (RunEngine) -> Cue?) {
         val e = engine ?: return
         if (e.done) return
         val cue = change(e)
-        if (cue != null && ThistleApp.settings.soundOn.value) beeper.play(cue)
+        if (cue != null && ThistleApp.settings.soundOn.value) beeper.play(cue, ThistleApp.settings.beepVolume.value)
         if (e.done) record(e, "done")
         publish()
         schedule()

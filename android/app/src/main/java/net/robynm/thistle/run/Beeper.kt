@@ -1,6 +1,8 @@
 // The run's beeps, generated as sine tones (the same pitches as the PWA), so there are
-// no sound files. They play at media volume without taking audio focus, so they mix
-// over any music or podcast instead of pausing or ducking it.
+// no sound files. They play on the alarm stream, so their loudness follows the phone's
+// alarm volume rather than the music volume, scaled by the app's beep volume setting.
+// They take no audio focus, so they mix over music instead of pausing or ducking it.
+// Android plays the alarm stream on the phone's speaker as well as on headphones.
 package net.robynm.thistle.run
 
 import android.media.AudioAttributes
@@ -22,11 +24,13 @@ class Beeper {
 
     private data class Tone(val freq: Double, val ms: Int, val atMs: Int = 0)
 
-    fun play(cue: Cue) {
+    // volume is 0 to 1, a share of the alarm volume.
+    fun play(cue: Cue, volume: Float) {
         val track = tracks[cue] ?: return
         try {
             if (track.playState == AudioTrack.PLAYSTATE_PLAYING) track.stop()
             track.reloadStaticData()
+            track.setVolume(volume)
             track.play()
         } catch (e: Exception) {
             Log.warn("audio.play.failed", "cue" to cue, "error" to e.toString())
@@ -57,7 +61,7 @@ class Beeper {
         AudioTrack.Builder()
             .setAudioAttributes(
                 AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setUsage(AudioAttributes.USAGE_ALARM)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                     .build(),
             )

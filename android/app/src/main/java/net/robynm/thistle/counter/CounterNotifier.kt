@@ -15,6 +15,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.view.View
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import net.robynm.thistle.R
@@ -85,7 +86,13 @@ object CounterNotifier {
         val color = kindFill(CounterColor.of(c.color).kind)
         val views = RemoteViews(context.packageName, R.layout.notification_counter).apply {
             setTextViewText(R.id.name, name)
-            setTextViewText(R.id.count, c.count.toString())
+            setTextViewText(R.id.count, if (c.done) "Done" else c.count.toString())
+            c.detail?.let {
+                setTextViewText(R.id.detail, it)
+                setViewVisibility(R.id.detail, View.VISIBLE)
+            }
+            // Done: + does nothing (see Counter.stepped), so it's shown faded.
+            setFloat(R.id.plus, "setAlpha", if (c.done) 0.35f else 1f)
             setInt(R.id.dot, "setColorFilter", color)
             setInt(R.id.plus_bg, "setColorFilter", color)
             setOnClickPendingIntent(R.id.minus, stepIntent(context, c.id, -1))
@@ -102,7 +109,8 @@ object CounterNotifier {
         return NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             // Read by accessibility services and used where the custom layout isn't shown.
-            .setContentTitle("$name: ${c.count}")
+            .setContentTitle(if (c.done) "$name: done" else "$name: ${c.count}")
+            .setContentText(c.detail)
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
             .setCustomContentView(views)
             .setColor(color)

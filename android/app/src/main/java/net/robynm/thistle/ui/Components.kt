@@ -86,7 +86,7 @@ fun PrimaryButton(label: String, icon: ImageVector?, modifier: Modifier = Modifi
     }
 }
 
-enum class Tab(val label: String) { TIMERS("Timers"), COUNTERS("Counters") }
+enum class Tab(val label: String) { TIMERS("Timers"), COUNTERS("Counters"), HISTORY("History") }
 
 // Icon plus label; the active tab gets a yellow pill behind its icon.
 @Composable

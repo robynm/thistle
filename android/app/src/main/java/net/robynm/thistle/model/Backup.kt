@@ -188,7 +188,10 @@ fun cleanCounter(e: JsonElement): Counter? {
         listId = c.str("listId"),
         createdAt = c.str("createdAt"),
         updatedAt = c.str("updatedAt"),
-    )
+        resetAt = c.num("resetAt")?.let { clampInt(it, 1, MAX_COUNT, 1) },
+        sets = clampInt(c.num("sets"), 0, MAX_COUNT, 0),
+        setLimit = c.num("setLimit")?.let { clampInt(it, 1, MAX_COUNT, 1) },
+    ).normalized()
 }
 
 // --- Applying an import -----------------------------------------

@@ -1,4 +1,4 @@
-// Create or edit a counter, and create, rename or delete a counter list.
+// Create or edit a counter.
 //
 // The counter editor works on a draft; nothing is saved until Save. Closing it with
 // unsaved changes asks first. "Show on lock screen" is part of the draft too, though it
@@ -31,10 +31,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -66,7 +63,6 @@ import net.robynm.thistle.data.Counters
 import net.robynm.thistle.model.Counter
 import net.robynm.thistle.model.CounterColor
 import net.robynm.thistle.model.NamedList
-import net.robynm.thistle.model.plural
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,13 +82,26 @@ fun CounterEditorSheet(
     var draft by remember { mutableStateOf(counter) }
     var pin by remember { mutableStateOf(pinned) }
     var countText by remember { mutableStateOf(counter.count.toString()) }
+    var inSets by remember { mutableStateOf(counter.resetAt != null) }
+    var resetText by remember { mutableStateOf(counter.resetAt?.toString() ?: "10") }
+    var setsText by remember { mutableStateOf(counter.sets.toString()) }
+    var limitText by remember { mutableStateOf(counter.setLimit?.toString() ?: "") }
+    var tried by remember { mutableStateOf(false) }
     var pinError by remember { mutableStateOf("") }
     var askDiscard by remember { mutableStateOf(false) }
     var askReset by remember { mutableStateOf(false) }
     var askDelete by remember { mutableStateOf(false) }
 
     val count = Counters.clampCount(countText.toIntOrNull() ?: 0)
-    val dirty = draft.copy(count = count) != counter || pin != pinned
+    val sets = Counters.clampCount(setsText.toIntOrNull() ?: 0)
+    val resetAt = resetText.toIntOrNull()?.takeIf { it > 0 }
+    val setLimit = limitText.toIntOrNull()?.takeIf { it > 0 }
+    val edited = if (inSets) {
+        draft.copy(count = count, resetAt = resetAt, sets = sets, setLimit = setLimit)
+    } else {
+        draft.copy(count = count, resetAt = null, sets = 0, setLimit = null)
+    }
+    val dirty = edited != counter || pin != pinned
     val dirtyNow by rememberUpdatedState(dirty)
     val sheet = rememberModalBottomSheetState(
         skipPartiallyExpanded = true,
@@ -122,7 +131,11 @@ fun CounterEditorSheet(
         }
     }
 
-    fun save() = onSave(draft.copy(name = draft.name.trim(), count = count), pin)
+    fun save() {
+        tried = true
+        if (inSets && resetAt == null) return
+        onSave(edited.copy(name = edited.name.trim()), pin)
+    }
 
     ModalBottomSheet(
         onDismissRequest = { if (dirty) askDiscard = true else onClose() },
@@ -158,16 +171,30 @@ fun CounterEditorSheet(
             }
 
             Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = countText,
-                    onValueChange = { t -> countText = t.filter { it.isDigit() }.take(6) },
-                    label = { Text("Count") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.width(10.dp))
-                TextButton(onClick = { askReset = true }, enabled = count > 0) { Text("Reset to 0") }
+                NumberField(countText, { countText = it }, if (inSets) "Reps" else "Count", Modifier.weight(1f))
+                if (inSets) {
+                    Spacer(Modifier.width(8.dp))
+                    NumberField(setsText, { setsText = it }, "Sets done", Modifier.weight(1f))
+                }
+                Spacer(Modifier.width(4.dp))
+                TextButton(onClick = { askReset = true }, enabled = count > 0 || (inSets && sets > 0)) { Text("Reset to 0") }
+            }
+
+            SwitchRow(
+                title = "Count in sets",
+                subtitle = "Reps start over at 0 after each set, and the sets are counted.",
+                checked = inSets,
+                onToggle = { inSets = !inSets },
+            )
+            if (inSets) {
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                    NumberField(resetText, { resetText = it }, "Reps per set", Modifier.weight(1f))
+                    Spacer(Modifier.width(8.dp))
+                    NumberField(limitText, { limitText = it }, "Stop after (sets)", Modifier.weight(1f), placeholder = "No limit")
+                }
+                if (tried && resetAt == null) {
+                    Text("Enter how many reps make a set.", color = c.kindInk(net.robynm.thistle.model.Kind.WORK), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                }
             }
 
             ListPicker(draft.listId, lists) { draft = draft.copy(listId = it) }
@@ -228,6 +255,7 @@ fun CounterEditorSheet(
                 TextButton(onClick = {
                     askReset = false
                     countText = "0"
+                    setsText = "0"
                 }) { Text("Reset") }
             },
             dismissButton = { TextButton(onClick = { askReset = false }) { Text("Cancel") } },
@@ -249,82 +277,37 @@ fun CounterEditorSheet(
     }
 }
 
-private const val BLOCKED = "Notifications are off for Thistle. Turn them on in Settings → Apps → Thistle → Notifications, then try again."
-
 @Composable
-private fun ListPicker(listId: String?, lists: List<NamedList>, onPick: (String?) -> Unit) {
-    if (lists.isEmpty()) return
-    val c = Thistle.colors
-    var open by remember { mutableStateOf(false) }
-    val current = lists.firstOrNull { it.id == listId }
-    Box(Modifier.padding(top = 14.dp)) {
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.surface).clickable { open = true }
-                .padding(horizontal = 14.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("List", color = c.ink, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-            Text(current?.name?.ifEmpty { "Untitled list" } ?: "No list", color = c.muted)
-            Icon(Icons.Outlined.ExpandMore, contentDescription = null, tint = c.muted)
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(text = { Text("No list") }, onClick = {
-                open = false
-                onPick(null)
-            })
-            for (l in lists) {
-                DropdownMenuItem(text = { Text(l.name.ifEmpty { "Untitled list" }) }, onClick = {
-                    open = false
-                    onPick(l.id)
-                })
-            }
-        }
-    }
-}
-
-// New list (list == null) or rename / delete an existing one.
-@Composable
-fun CounterListDialog(list: NamedList?, counterCount: Int, onSave: (String) -> Unit, onDelete: () -> Unit, onClose: () -> Unit) {
-    var name by remember { mutableStateOf(list?.name ?: "") }
-    var askDelete by remember { mutableStateOf(false) }
-
-    if (askDelete && list != null) {
-        val label = list.name.ifEmpty { "Untitled list" }
-        AlertDialog(
-            onDismissRequest = { askDelete = false },
-            text = {
-                Text(
-                    if (counterCount > 0) "Delete the list \"$label\"? Its ${plural(counterCount, "counter")} will move to the top of your Counters."
-                    else "Delete the list \"$label\"?",
-                )
-            },
-            confirmButton = { TextButton(onClick = onDelete) { Text("Delete") } },
-            dismissButton = { TextButton(onClick = { askDelete = false }) { Text("Cancel") } },
-        )
-        return
-    }
-
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text(if (list == null) "New list" else "Edit list") },
-        text = {
-            Column {
-                Text("Group counters into lists to keep them tidy.", fontSize = 14.sp)
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    placeholder = { Text("List name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                )
-            }
-        },
-        confirmButton = { TextButton(onClick = { onSave(name.trim()) }) { Text("Save") } },
-        dismissButton = {
-            Row {
-                if (list != null) TextButton(onClick = { askDelete = true }) { Text("Delete") }
-                TextButton(onClick = onClose) { Text("Cancel") }
-            }
-        },
+private fun NumberField(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier, placeholder: String? = null) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { t -> onChange(t.filter { it.isDigit() }.take(6)) },
+        label = { Text(label) },
+        placeholder = placeholder?.let { { Text(it) } },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = modifier,
     )
 }
+
+@Composable
+private fun SwitchRow(title: String, subtitle: String, checked: Boolean, onToggle: () -> Unit) {
+    val c = Thistle.colors
+    Row(
+        Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(14.dp)).background(c.surface)
+            .clickable(onClick = onToggle).padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = c.ink, fontWeight = FontWeight.Medium)
+            Text(subtitle, color = c.muted, fontSize = 12.sp)
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = { onToggle() },
+            colors = SwitchDefaults.colors(checkedTrackColor = c.brand, checkedThumbColor = c.onBrand),
+        )
+    }
+}
+
+private const val BLOCKED = "Notifications are off for Thistle. Turn them on in Settings → Apps → Thistle → Notifications, then try again."

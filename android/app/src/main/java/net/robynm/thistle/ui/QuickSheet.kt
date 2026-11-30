@@ -110,9 +110,9 @@ private fun FieldRow(label: String, dot: Color?, content: @Composable () -> Unit
     }
 }
 
-// Durations step by 5 seconds. Typed entry comes with the timer editor.
+// A value between − and + buttons.
 @Composable
-private fun Stepper(value: String, canDown: Boolean, canUp: Boolean, onDown: () -> Unit, onUp: () -> Unit) {
+internal fun Stepper(value: String, canDown: Boolean, canUp: Boolean, onDown: () -> Unit, onUp: () -> Unit) {
     val c = Thistle.colors
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         RoundIcon(Icons.Outlined.Remove, "Less", canDown, onDown)
