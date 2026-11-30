@@ -28,7 +28,7 @@ You need Android Studio. It comes with the JDK and the Android SDK.
 
 The repo doesn't include the Gradle wrapper scripts (`gradlew`). Android Studio doesn't need them. To build from a terminal, run `gradle wrapper` once in this folder with any installed Gradle, which writes them.
 
-Unit tests (the run engine, flattening, and backup reading) are in `app/src/test`. Run them from Android Studio, or with `./gradlew test` once the wrapper exists.
+Unit tests (the run engine, flattening, backups, counters, dragging and History weeks) are in `app/src/test`. In Android Studio, run them from the Gradle panel: **app → Tasks → verification → testDebugUnitTest**. `.github/workflows/android-tests.yml` runs the same task on every pull request that changes `android/`.
 
 ## Backups
 

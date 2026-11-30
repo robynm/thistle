@@ -14,6 +14,7 @@ thistle/
 ├── pwa/                   ← the splash page at thistle.robynm.net; see pwa/README.md
 ├── project-template/      ← the general style and structure templates this project started from
 └── .github/workflows/
+    ├── android-tests.yml  ← on pull requests that change android/: run the unit tests
     └── deploy.yml         ← on push to main: publish pwa/site/ to GitHub Pages
 ```
 
